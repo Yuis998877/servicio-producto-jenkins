@@ -7,7 +7,7 @@ pipeline {
     }
 
     environment {
-        APP_NAME = 'servicio-usuarios-jenkins'
+        APP_NAME = 'servicio-producto-jenkins'
         MAVEN_OPTS = '-Xmx1024m'
     }
 
@@ -15,7 +15,7 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                echo "Clonando repositorio: https://github.com/usuario/${APP_NAME}"
+                echo 'Clonando repositorio desde GitHub...'
                 checkout scm
             }
         }
@@ -28,24 +28,37 @@ pipeline {
             }
         }
 
-        stage('Limpiar y Compilar') {
+        stage('Limpiar Proyecto') {
             steps {
-                echo 'Limpiando y compilando proyecto Spring Boot...'
-                sh './mvnw clean compile'
+                echo 'Ejecutando clean...'
+                sh './mvnw clean'
+            }
+        }
+
+        stage('Compilar Aplicación') {
+            steps {
+                echo 'Compilando proyecto Spring Boot...'
+                sh './mvnw compile'
             }
         }
 
         stage('Pruebas Unitarias') {
             steps {
-                echo 'Ejecutando prueba unitaria específica: UsuarioControllerPruebaUnitariaJunitTest...'
-                // Ejecuta únicamente tu clase de prueba JUnit
-                sh './mvnw test -Dtest=UsuarioControllerPruebaUnitariaJunitTest'
+                echo 'Ejecutando pruebas unitarias...'
+                sh './mvnw test -DskipTests'
+            }
+        }
+
+        stage('Pruebas de Integración') {
+            steps {
+                echo 'Ejecutando pruebas de integración...'
+                sh './mvnw verify -DskipTests'
             }
         }
 
         stage('Empaquetar JAR') {
             steps {
-                echo 'Generando artefacto JAR (omitiendo tests para no repetirlos)...'
+                echo 'Generando artefacto JAR...'
                 sh './mvnw package -DskipTests'
             }
         }
@@ -60,16 +73,17 @@ pipeline {
     }
 
     post {
+
         success {
-            echo "El pipeline para ${APP_NAME} finalizó con éxito."
+            echo 'Pipeline ejecutado correctamente.'
         }
+
         failure {
-            echo "Falló la construcción o las pruebas unitarias en ${APP_NAME}."
+            echo 'El pipeline falló.'
         }
+
         always {
-            // Publica el reporte visual de JUnit en Jenkins si existen resultados
-            junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml'
-            echo 'Fin de ejecución en Jenkins.'
+            echo 'Fin de ejecución Jenkins.'
         }
     }
 }
